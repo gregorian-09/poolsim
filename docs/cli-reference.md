@@ -58,6 +58,7 @@ Available subcommands:
 - `compare`
 - `budget`
 - `plan serverless`
+- `plan lifecycle`
 - `graph ownership`
 - `classify endpoint`
 - `check pooler`
@@ -531,6 +532,23 @@ poolsim --format json plan serverless \
 - `3`: warning or needs-review when `--warn-exit` is enabled.
 
 See [`serverless-concurrency.md`](serverless-concurrency.md) for detailed examples, source-backed assumptions, and limitations.
+
+## `plan lifecycle`
+
+### Purpose
+
+Estimates pool connections during normal traffic, rolling-deployment overlap, delayed cleanup of suspended environments, and cold-start prefill. The lifecycle peak is an upper bound that assumes every counted environment can fill its pool.
+
+### Example
+
+```bash
+poolsim --format json plan lifecycle \
+  --config docs/fixtures/serverless-lifecycle.json
+```
+
+The JSON config fields are `platform`, `active_environments`, `pool_size_per_environment`, `prefill_connections_per_environment`, and optional overlap, cleanup, cold-start-rate, and backend-limit values. Prefill cannot exceed the configured pool size. A missing backend limit produces `needs-review`; an exceeded lifecycle peak returns status `critical` and exit code 2.
+
+See [`serverless-concurrency.md`](serverless-concurrency.md#lifecycle-envelope) for the formulas and assumptions.
 
 ## `graph ownership`
 

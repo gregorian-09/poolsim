@@ -15,6 +15,7 @@ This folder contains user-facing documentation for the current Poolsim capabilit
 - [`downstream-pooler-diagnosis.md`](downstream-pooler-diagnosis.md): Compare application-pool pressure with downstream pooler capacity and identify the layer that is constraining requests.
 - [`pgbouncer-time-series.md`](pgbouncer-time-series.md): Compare timestamped PgBouncer `SHOW STATS` counters and queue gauges with reset-safe rates and queue-growth status.
 - [`serverless-concurrency.md`](serverless-concurrency.md): Serverless and edge execution-environment pool footprint planning.
+- `serverless-concurrency.md` also documents rollout, suspended-cleanup, and cold-start lifecycle capacity planning.
 - [`connection-ownership.md`](connection-ownership.md): Connection ownership graph for app pools, pooler client/backend layers, and database backend capacity.
 - [`terraform-opentofu.md`](terraform-opentofu.md): Terraform/OpenTofu external-data adapter for connection-pool sizing as code.
 - [`language-bindings.md`](language-bindings.md): Python, TypeScript, and Go bindings that delegate to the stable CLI JSON contract.

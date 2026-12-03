@@ -108,6 +108,7 @@ Operational commands:
 - `poolsim compare`: compare named traffic scenarios.
 - `poolsim budget`: allocate one database connection budget across services.
 - `poolsim plan serverless`: calculate serverless app-side pool footprint across concurrent execution environments.
+- `poolsim plan lifecycle`: include deployment overlap, suspended cleanup, and cold-start prefill in serverless pool capacity estimates.
 - `poolsim graph ownership`: map which layer owns app, pooler, and database backend connection capacity.
 - `poolsim classify endpoint`: identify direct, pooled, proxied, edge-managed, or unknown database endpoints and redact secrets.
 - `poolsim check pooler`: detect external-pooler/session-feature compatibility risks.

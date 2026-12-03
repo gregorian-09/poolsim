@@ -180,6 +180,14 @@ pub struct PlanArgs {
 #[derive(Debug, Clone, Subcommand)]
 pub enum PlanCommands {
     Serverless(ServerlessPlanArgs),
+    Lifecycle(ServerlessLifecyclePlanArgs),
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct ServerlessLifecyclePlanArgs {
+    /// JSON file containing serverless lifecycle capacity assumptions.
+    #[arg(long)]
+    pub config: PathBuf,
 }
 
 #[derive(Debug, Clone, Args)]

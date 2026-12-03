@@ -156,6 +156,43 @@ Poolsim uses this only for churn risk. It does not reduce worst-case connection
 capacity, because warm reuse does not prove that simultaneous execution
 environments cannot exist.
 
+## Lifecycle Envelope
+
+`poolsim plan lifecycle` and `POST /v1/plan/lifecycle` model lifecycle overlap
+separately from the single worst-case concurrency estimate above. Supply a JSON
+body matching [`schemas/serverless-lifecycle.schema.json`](schemas/serverless-lifecycle.schema.json)
+or run the checked-in example:
+
+```bash
+poolsim --format json plan lifecycle --config docs/fixtures/serverless-lifecycle.json
+```
+
+The model reports:
+
+- `active_peak_connections`: active environments multiplied by pool size.
+- `deployment_peak_connections`: active plus extra rollout environments,
+  multiplied by pool size.
+- `cleanup_overlap_peak_connections`: active plus suspended environments
+  awaiting cleanup, multiplied by pool size.
+- `lifecycle_peak_connections`: active, rollout, and suspended-cleanup
+  environments combined, multiplied by pool size.
+- `cold_start_prefill_connections_per_minute`: cold-start environments per
+  minute multiplied by prefilled connections per environment.
+
+Suspended environments awaiting cleanup and deployment overlap are caller-
+supplied simultaneous counts. Poolsim does not infer provider cleanup delays or
+predict cold-start rates. The connection rate is reported separately and is not
+added to simultaneous capacity. A backend limit is needed for a pass/warning/
+critical capacity decision; without one the report returns `needs-review`.
+
+The Rust API is `poolsim_core::serverless::plan_serverless_lifecycle`, with
+`ServerlessLifecycleInput` and `ServerlessLifecycleReport`. Build input with
+`ServerlessLifecycleInput::new`, `with_active_environments`, `with_pool_capacity`,
+`with_deployment_overlap_environments`,
+`with_suspended_environments_pending_cleanup`,
+`with_cold_start_environments_per_minute`, and
+`with_database_backend_limit`.
+
 ## Output Fields
 
 ### `status`

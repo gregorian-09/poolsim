@@ -47,8 +47,9 @@ use poolsim_core::{
     },
     scale_gate::{check_pool_scale_gate, PoolScaleGateInput, PoolScaleGateStatus},
     serverless::{
-        plan_serverless_concurrency, ServerlessConcurrencyInput, ServerlessConcurrencyReport,
-        ServerlessConcurrencyStatus,
+        plan_serverless_concurrency, plan_serverless_lifecycle, ServerlessConcurrencyInput,
+        ServerlessConcurrencyReport, ServerlessConcurrencyStatus, ServerlessLifecycleInput,
+        ServerlessLifecycleReport,
     },
     simulate, sweep_with_options,
     telemetry::{recommend_from_telemetry, TelemetryRecommendation},
@@ -195,6 +196,27 @@ fn run_with_cli(cli: Cli) -> Result<ExitCode> {
 
                 let report = plan_serverless_concurrency(&input)?;
                 render_serverless_concurrency(&report, cli.format)?;
+                Ok(exit_code_for_serverless_status(
+                    report.status,
+                    cli.warn_exit,
+                ))
+            }
+            args::PlanCommands::Lifecycle(args) => {
+                let raw = fs::read_to_string(&args.config).with_context(|| {
+                    format!(
+                        "failed to read serverless lifecycle config {}",
+                        args.config.display()
+                    )
+                })?;
+                let input: ServerlessLifecycleInput =
+                    serde_json::from_str(&raw).with_context(|| {
+                        format!(
+                            "invalid serverless lifecycle config {}",
+                            args.config.display()
+                        )
+                    })?;
+                let report = plan_serverless_lifecycle(&input)?;
+                render_serverless_lifecycle(&report, cli.format)?;
                 Ok(exit_code_for_serverless_status(
                     report.status,
                     cli.warn_exit,
@@ -604,6 +626,78 @@ fn render_serverless_concurrency(
             Ok(())
         }
         OutputFormat::Html => render::html::print("Poolsim serverless concurrency report", report),
+    }
+}
+
+fn render_serverless_lifecycle(
+    report: &ServerlessLifecycleReport,
+    format: OutputFormat,
+) -> Result<()> {
+    match format {
+        OutputFormat::Table => {
+            println!("status: {:?}", report.status);
+            println!("platform: {:?}", report.platform);
+            println!(
+                "active_peak_connections: {}",
+                report.active_peak_connections
+            );
+            println!(
+                "deployment_peak_connections: {}",
+                report.deployment_peak_connections
+            );
+            println!(
+                "cleanup_overlap_peak_connections: {}",
+                report.cleanup_overlap_peak_connections
+            );
+            println!(
+                "lifecycle_peak_connections: {}",
+                report.lifecycle_peak_connections
+            );
+            println!(
+                "cold_start_prefill_connections_per_minute: {}",
+                report.cold_start_prefill_connections_per_minute
+            );
+            println!(
+                "database_backend_limit: {:?}",
+                report.database_backend_limit
+            );
+            println!("confidence: {:?}", report.confidence);
+            for finding in &report.findings {
+                println!(
+                    "finding: {} [{:?}] {} -> {}",
+                    finding.code, finding.risk, finding.message, finding.remediation
+                );
+            }
+            Ok(())
+        }
+        OutputFormat::Json => render::json::print(report),
+        OutputFormat::Csv => {
+            println!("field,value");
+            println!("status,{:?}", report.status);
+            println!("platform,{:?}", report.platform);
+            println!("active_peak_connections,{}", report.active_peak_connections);
+            println!(
+                "deployment_peak_connections,{}",
+                report.deployment_peak_connections
+            );
+            println!(
+                "cleanup_overlap_peak_connections,{}",
+                report.cleanup_overlap_peak_connections
+            );
+            println!(
+                "lifecycle_peak_connections,{}",
+                report.lifecycle_peak_connections
+            );
+            println!(
+                "cold_start_prefill_connections_per_minute,{}",
+                report.cold_start_prefill_connections_per_minute
+            );
+            println!("database_backend_limit,{:?}", report.database_backend_limit);
+            println!("confidence,{:?}", report.confidence);
+            println!("finding_count,{}", report.findings.len());
+            Ok(())
+        }
+        OutputFormat::Html => render::html::print("Poolsim serverless lifecycle report", report),
     }
 }
 

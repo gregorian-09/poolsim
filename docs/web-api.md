@@ -26,6 +26,7 @@ Checked-in request bodies for the documented HTTP and WebSocket examples live un
 - `docs/fixtures/pooler-compatibility.json`
 - `docs/fixtures/session-state-compatibility.json`
 - `docs/fixtures/serverless-concurrency.json`
+- `docs/fixtures/serverless-lifecycle.json`
 - `docs/fixtures/connection-ownership.json`
 - `docs/fixtures/leak-diagnosis.json`
 
@@ -47,6 +48,7 @@ Available routes:
 - `POST /v1/check/pooler`
 - `POST /v1/check/session-state`
 - `POST /v1/plan/serverless`
+- `POST /v1/plan/lifecycle`
 - `POST /v1/graph/ownership`
 - `POST /v1/diagnose/leak`
 - `GET /v1/live` (WebSocket upgrade)
@@ -374,6 +376,38 @@ Response shape:
 - `connection_churn_risk`
 - `findings`
 - `confidence`
+
+### `POST /v1/plan/lifecycle`
+
+Purpose:
+
+- estimate active, rollout, and suspended-cleanup pool connection peaks
+- estimate cold-start prefill connections created per minute
+- compare the lifecycle peak with the supplied backend budget
+
+Request model:
+
+- `ServerlessLifecycleInput.platform`
+- `ServerlessLifecycleInput.active_environments`
+- `ServerlessLifecycleInput.pool_size_per_environment`
+- `ServerlessLifecycleInput.prefill_connections_per_environment`
+- `ServerlessLifecycleInput.deployment_overlap_environments`
+- `ServerlessLifecycleInput.suspended_environments_pending_cleanup`
+- `ServerlessLifecycleInput.cold_start_environments_per_minute`
+- `ServerlessLifecycleInput.database_backend_limit`
+
+Example:
+
+```bash
+curl -s \
+  -X POST http://127.0.0.1:8080/v1/plan/lifecycle \
+  -H 'content-type: application/json' \
+  --data @docs/fixtures/serverless-lifecycle.json
+```
+
+The response includes `active_peak_connections`, `deployment_peak_connections`,
+`cleanup_overlap_peak_connections`, `lifecycle_peak_connections`,
+`cold_start_prefill_connections_per_minute`, `status`, and `findings`.
 
 ### `POST /v1/graph/ownership`
 

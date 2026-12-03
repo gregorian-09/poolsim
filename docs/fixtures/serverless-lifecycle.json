@@ -1,0 +1,10 @@
+{
+  "platform": "aws-lambda",
+  "active_environments": 80,
+  "pool_size_per_environment": 4,
+  "prefill_connections_per_environment": 2,
+  "deployment_overlap_environments": 20,
+  "suspended_environments_pending_cleanup": 10,
+  "cold_start_environments_per_minute": 30,
+  "database_backend_limit": 500
+}

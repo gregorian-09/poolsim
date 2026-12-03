@@ -823,6 +823,7 @@ fn docs_json_schemas_are_valid_json_and_match_fixture_shapes() {
         "docs/schemas/pooler-evidence.schema.json",
         "docs/schemas/session-state-compatibility.schema.json",
         "docs/schemas/serverless-concurrency.schema.json",
+        "docs/schemas/serverless-lifecycle.schema.json",
         "docs/schemas/connection-ownership.schema.json",
     ];
 
@@ -1221,6 +1222,24 @@ fn docs_serverless_plan_examples_work() {
     assert_eq!(external["status"], "warning");
     assert_eq!(external["direct_database_backend_upper_bound"], Value::Null);
     assert_eq!(external["uses_external_pooler"], true);
+}
+
+#[test]
+fn docs_serverless_lifecycle_plan_example_works() {
+    let output = run_cli(&[
+        "--format",
+        "json",
+        "plan",
+        "lifecycle",
+        "--config",
+        &fixture("docs/fixtures/serverless-lifecycle.json"),
+    ]);
+    assert_success(&output, "serverless lifecycle plan docs example");
+    let report: Value = serde_json::from_str(&stdout_utf8(&output))
+        .expect("serverless lifecycle output should parse");
+    assert_eq!(report["status"], "warning");
+    assert_eq!(report["lifecycle_peak_connections"], 440);
+    assert_eq!(report["cold_start_prefill_connections_per_minute"], 60);
 }
 
 #[test]

@@ -165,6 +165,269 @@ pub struct ServerlessConcurrencyReport {
     pub confidence: EvidenceConfidence,
 }
 
+/// Inputs for estimating connection capacity across a serverless lifecycle.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[non_exhaustive]
+pub struct ServerlessLifecycleInput {
+    /// Serverless or edge platform family.
+    pub platform: ServerlessPlatformKind,
+    /// Maximum simultaneously active execution environments.
+    pub active_environments: u32,
+    /// Maximum application pool size in each environment.
+    pub pool_size_per_environment: u32,
+    /// Connections opened when a new environment starts or pre-fills its pool.
+    pub prefill_connections_per_environment: u32,
+    /// Additional environments that overlap during a rollout.
+    #[serde(default)]
+    pub deployment_overlap_environments: u32,
+    /// Suspended environments whose connections remain open until cleanup.
+    #[serde(default)]
+    pub suspended_environments_pending_cleanup: u32,
+    /// Maximum new environments expected to start in one minute.
+    #[serde(default)]
+    pub cold_start_environments_per_minute: u32,
+    /// Effective backend connection budget available to this workload.
+    #[serde(default)]
+    pub database_backend_limit: Option<u32>,
+}
+
+impl ServerlessLifecycleInput {
+    /// Creates lifecycle input for a platform with zero-valued assumptions.
+    ///
+    /// Set the active environment count and pool size before analysis.
+    pub fn new(platform: ServerlessPlatformKind) -> Self {
+        Self {
+            platform,
+            active_environments: 0,
+            pool_size_per_environment: 0,
+            prefill_connections_per_environment: 0,
+            deployment_overlap_environments: 0,
+            suspended_environments_pending_cleanup: 0,
+            cold_start_environments_per_minute: 0,
+            database_backend_limit: None,
+        }
+    }
+
+    /// Sets the maximum active execution environments.
+    #[must_use]
+    pub fn with_active_environments(mut self, value: u32) -> Self {
+        self.active_environments = value;
+        self
+    }
+
+    /// Sets maximum pool size and startup prefill per environment.
+    #[must_use]
+    pub fn with_pool_capacity(mut self, pool_size: u32, prefill: u32) -> Self {
+        self.pool_size_per_environment = pool_size;
+        self.prefill_connections_per_environment = prefill;
+        self
+    }
+
+    /// Sets extra environments present during a rolling deployment.
+    #[must_use]
+    pub fn with_deployment_overlap_environments(mut self, value: u32) -> Self {
+        self.deployment_overlap_environments = value;
+        self
+    }
+
+    /// Sets suspended environments that still retain connections before cleanup.
+    #[must_use]
+    pub fn with_suspended_environments_pending_cleanup(mut self, value: u32) -> Self {
+        self.suspended_environments_pending_cleanup = value;
+        self
+    }
+
+    /// Sets the maximum environment cold-start rate per minute.
+    #[must_use]
+    pub fn with_cold_start_environments_per_minute(mut self, value: u32) -> Self {
+        self.cold_start_environments_per_minute = value;
+        self
+    }
+
+    /// Sets the effective database backend budget for this workload.
+    #[must_use]
+    pub fn with_database_backend_limit(mut self, value: u32) -> Self {
+        self.database_backend_limit = Some(value);
+        self
+    }
+}
+
+/// Connection envelope and findings for a serverless lifecycle window.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[non_exhaustive]
+pub struct ServerlessLifecycleReport {
+    /// Platform family that was evaluated.
+    pub platform: ServerlessPlatformKind,
+    /// Maximum pool footprint during normal active traffic.
+    pub active_peak_connections: u64,
+    /// Maximum footprint when old and new deployment environments overlap.
+    pub deployment_peak_connections: u64,
+    /// Maximum footprint while suspended environments await connection cleanup.
+    pub cleanup_overlap_peak_connections: u64,
+    /// Connections created per minute by cold-start prefill at the supplied rate.
+    pub cold_start_prefill_connections_per_minute: u64,
+    /// Conservative peak across deployment and delayed cleanup overlap.
+    pub lifecycle_peak_connections: u64,
+    /// Effective backend budget supplied by the caller.
+    pub database_backend_limit: Option<u32>,
+    /// Overall capacity status.
+    pub status: ServerlessConcurrencyStatus,
+    /// Confidence based on whether a backend limit was supplied.
+    pub confidence: EvidenceConfidence,
+    /// Evidence and recommended checks.
+    pub findings: Vec<PoolerFinding>,
+}
+
+/// Estimates connection overlap from active, deploying, suspended, and cold-starting environments.
+///
+/// The estimate treats each environment as capable of filling its configured
+/// pool. It reports a conservative upper bound and makes cold-start prefill a
+/// separate rate so callers do not confuse connection churn with capacity.
+///
+/// # Errors
+///
+/// Returns `INVALID_SERVERLESS_LIFECYCLE` for zero active environments or pool
+/// size, prefill larger than pool size, a zero backend limit, or a result too
+/// large to represent as `u64`.
+pub fn plan_serverless_lifecycle(
+    input: &ServerlessLifecycleInput,
+) -> Result<ServerlessLifecycleReport, PoolsimError> {
+    if input.active_environments == 0 || input.pool_size_per_environment == 0 {
+        return Err(serverless_lifecycle_error(
+            "active_environments and pool_size_per_environment must be greater than zero",
+        ));
+    }
+    if input.prefill_connections_per_environment > input.pool_size_per_environment {
+        return Err(serverless_lifecycle_error(
+            "prefill_connections_per_environment cannot exceed pool_size_per_environment",
+        ));
+    }
+    if input.database_backend_limit == Some(0) {
+        return Err(serverless_lifecycle_error(
+            "database_backend_limit must be greater than zero when provided",
+        ));
+    }
+
+    let active_environments = u64::from(input.active_environments);
+    let deployment_environments = active_environments
+        .checked_add(u64::from(input.deployment_overlap_environments))
+        .ok_or_else(|| serverless_lifecycle_error("deployment environment total overflows u64"))?;
+    let cleanup_environments = active_environments
+        .checked_add(u64::from(input.suspended_environments_pending_cleanup))
+        .ok_or_else(|| serverless_lifecycle_error("cleanup environment total overflows u64"))?;
+    let lifecycle_environments = deployment_environments
+        .checked_add(u64::from(input.suspended_environments_pending_cleanup))
+        .ok_or_else(|| serverless_lifecycle_error("lifecycle environment total overflows u64"))?;
+    let pool_size = u64::from(input.pool_size_per_environment);
+    let active_peak_connections = active_environments
+        .checked_mul(pool_size)
+        .ok_or_else(|| serverless_lifecycle_error("active connection estimate overflows u64"))?;
+    let deployment_peak_connections =
+        deployment_environments
+            .checked_mul(pool_size)
+            .ok_or_else(|| {
+                serverless_lifecycle_error("deployment connection estimate overflows u64")
+            })?;
+    let cleanup_overlap_peak_connections = cleanup_environments
+        .checked_mul(pool_size)
+        .ok_or_else(|| serverless_lifecycle_error("cleanup connection estimate overflows u64"))?;
+    let lifecycle_peak_connections = lifecycle_environments
+        .checked_mul(pool_size)
+        .ok_or_else(|| serverless_lifecycle_error("lifecycle connection estimate overflows u64"))?;
+    let cold_start_prefill_connections_per_minute =
+        u64::from(input.cold_start_environments_per_minute)
+            .checked_mul(u64::from(input.prefill_connections_per_environment))
+            .ok_or_else(|| {
+                serverless_lifecycle_error("cold-start connection rate overflows u64")
+            })?;
+
+    let mut findings = Vec::new();
+    let mut status = if input.database_backend_limit.is_some() {
+        ServerlessConcurrencyStatus::Pass
+    } else {
+        ServerlessConcurrencyStatus::NeedsReview
+    };
+    let confidence = if input.database_backend_limit.is_some() {
+        EvidenceConfidence::High
+    } else {
+        findings.push(finding(
+            "SERVERLESS_LIFECYCLE_BACKEND_LIMIT_UNKNOWN",
+            RiskLevel::Medium,
+            "database backend budget was not supplied, so the lifecycle peak cannot be judged",
+            "provide the effective backend budget after reserves and shared services are subtracted",
+        ));
+        EvidenceConfidence::Medium
+    };
+
+    if input.deployment_overlap_environments > 0 {
+        findings.push(finding(
+            "SERVERLESS_DEPLOYMENT_OVERLAP",
+            RiskLevel::Medium,
+            "old and new execution environments can hold pools at the same time during rollout",
+            "include rollout overlap in the deployment budget or lower pool size during replacement",
+        ));
+    }
+    if input.suspended_environments_pending_cleanup > 0 {
+        findings.push(finding(
+            "SERVERLESS_SUSPENDED_CLEANUP_OVERLAP",
+            RiskLevel::Medium,
+            "suspended environments may retain connections until provider or pool cleanup runs",
+            "measure cleanup delay and include concurrently retained environments in the backend budget",
+        ));
+    }
+    if cold_start_prefill_connections_per_minute > 0 {
+        findings.push(finding(
+            "SERVERLESS_COLD_START_PREFILL_RATE",
+            RiskLevel::Low,
+            format!(
+                "cold-start prefill can create up to {cold_start_prefill_connections_per_minute} connections per minute"
+            ),
+            "compare this connection creation rate with database and proxy connection establishment capacity",
+        ));
+    }
+
+    if let Some(limit) = input.database_backend_limit {
+        let ratio = lifecycle_peak_connections as f64 / f64::from(limit);
+        if lifecycle_peak_connections > u64::from(limit) {
+            status = ServerlessConcurrencyStatus::Critical;
+            findings.push(finding(
+                "SERVERLESS_LIFECYCLE_LIMIT_EXCEEDED",
+                RiskLevel::Critical,
+                format!("lifecycle peak is {lifecycle_peak_connections} connections, above the backend budget of {limit}"),
+                "reduce pool size, rollout overlap, retained suspended environments, or concurrency before deployment",
+            ));
+        } else if ratio >= 0.80 {
+            status = ServerlessConcurrencyStatus::Warning;
+            findings.push(finding(
+                "SERVERLESS_LIFECYCLE_LIMIT_NEAR",
+                RiskLevel::High,
+                format!(
+                    "lifecycle peak uses {:.1}% of the supplied backend budget",
+                    ratio * 100.0
+                ),
+                "reserve headroom for other services, administration, migrations, and failover",
+            ));
+        }
+    }
+
+    Ok(ServerlessLifecycleReport {
+        platform: input.platform,
+        active_peak_connections,
+        deployment_peak_connections,
+        cleanup_overlap_peak_connections,
+        cold_start_prefill_connections_per_minute,
+        lifecycle_peak_connections,
+        database_backend_limit: input.database_backend_limit,
+        status,
+        confidence,
+        findings,
+    })
+}
+
+fn serverless_lifecycle_error(message: &'static str) -> PoolsimError {
+    PoolsimError::invalid_input("INVALID_SERVERLESS_LIFECYCLE", message, None)
+}
+
 /// Builds a conservative serverless connection-capacity report.
 ///
 /// # Errors
@@ -612,6 +875,83 @@ mod tests {
         assert_eq!(
             external_pooler_confidence(Some(ExternalPoolerKind::PgBouncer)),
             EvidenceConfidence::Medium
+        );
+    }
+
+    #[test]
+    fn lifecycle_plan_includes_rollout_cleanup_and_cold_start_pressure() {
+        let report = plan_serverless_lifecycle(
+            &ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+                .with_active_environments(80)
+                .with_pool_capacity(4, 2)
+                .with_deployment_overlap_environments(20)
+                .with_suspended_environments_pending_cleanup(10)
+                .with_cold_start_environments_per_minute(30)
+                .with_database_backend_limit(500),
+        )
+        .expect("lifecycle inputs should be valid");
+
+        assert_eq!(report.active_peak_connections, 320);
+        assert_eq!(report.deployment_peak_connections, 400);
+        assert_eq!(report.cleanup_overlap_peak_connections, 360);
+        assert_eq!(report.lifecycle_peak_connections, 440);
+        assert_eq!(report.cold_start_prefill_connections_per_minute, 60);
+        assert_eq!(report.status, ServerlessConcurrencyStatus::Warning);
+        assert!(report
+            .findings
+            .iter()
+            .any(|finding| finding.code == "SERVERLESS_DEPLOYMENT_OVERLAP"));
+        assert!(report
+            .findings
+            .iter()
+            .any(|finding| finding.code == "SERVERLESS_SUSPENDED_CLEANUP_OVERLAP"));
+    }
+
+    #[test]
+    fn lifecycle_plan_reviews_unknown_budget_and_rejects_invalid_or_overflowing_inputs() {
+        let no_limit = plan_serverless_lifecycle(
+            &ServerlessLifecycleInput::new(ServerlessPlatformKind::VercelFunctions)
+                .with_active_environments(2)
+                .with_pool_capacity(3, 1),
+        )
+        .expect("missing budget should be reviewable");
+        assert_eq!(no_limit.status, ServerlessConcurrencyStatus::NeedsReview);
+        assert_eq!(no_limit.confidence, EvidenceConfidence::Medium);
+
+        let invalid = [
+            ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+                .with_active_environments(0)
+                .with_pool_capacity(2, 1),
+            ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+                .with_active_environments(1)
+                .with_pool_capacity(0, 0),
+            ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+                .with_active_environments(1)
+                .with_pool_capacity(2, 3),
+            ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+                .with_active_environments(1)
+                .with_pool_capacity(2, 1)
+                .with_database_backend_limit(0),
+        ];
+        for input in invalid {
+            assert_eq!(
+                plan_serverless_lifecycle(&input)
+                    .expect_err("invalid lifecycle assumptions must be rejected")
+                    .code(),
+                "INVALID_SERVERLESS_LIFECYCLE"
+            );
+        }
+
+        let overflow = ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+            .with_active_environments(u32::MAX)
+            .with_pool_capacity(u32::MAX, 0)
+            .with_deployment_overlap_environments(u32::MAX)
+            .with_suspended_environments_pending_cleanup(u32::MAX);
+        assert_eq!(
+            plan_serverless_lifecycle(&overflow)
+                .expect_err("unrepresentable connection estimates must be rejected")
+                .code(),
+            "INVALID_SERVERLESS_LIFECYCLE"
         );
     }
 }

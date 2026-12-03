@@ -74,6 +74,7 @@ Given workload data, pool bounds, and simulation options, `poolsim` can:
 - diagnose leak-like active-connection growth and long-held checkouts from aligned pool telemetry
 - validate telemetry arrival model, achieved rate, timeout/error signals, pool wait, and database latency before sizing
 - plan serverless and edge connection footprint across concurrent execution environments
+- account for rolling-deploy overlap, suspended-environment cleanup, and cold-start pool prefill
 - map connection ownership across application pools, external pooler client/backend layers, and database backends
 - run CI capacity gates that fail deployments when telemetry violates pool policy
 - run deployment guard checks that return CI-ready safety fields and exit codes
@@ -230,6 +231,14 @@ cargo run -p poolsim-cli -- --format json plan serverless \
   --pool-size 2 \
   --database-backend-limit 240 \
   --warm-reuse-ratio 0.72
+```
+
+Estimate additional connection pressure from rollout overlap, suspended
+environment cleanup, and cold-start prefill:
+
+```bash
+cargo run -p poolsim-cli -- --format json plan lifecycle \
+  --config docs/fixtures/serverless-lifecycle.json
 ```
 
 Map ownership when a proxy or pooler sits between the app and database:

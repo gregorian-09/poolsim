@@ -15,6 +15,7 @@
 //! - `/v1/check/pooler`
 //! - `/v1/check/session-state`
 //! - `/v1/plan/serverless`
+//! - `/v1/plan/lifecycle`
 //! - `/v1/graph/ownership`
 //! - `/v1/diagnose/leak`
 //!

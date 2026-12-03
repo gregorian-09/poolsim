@@ -253,6 +253,21 @@ async fn docs_rest_fixtures_round_trip() {
     assert_eq!(serverless_json["effective_concurrency"], 80);
     assert_eq!(serverless_json["worst_case_app_pool_connections"], 160);
 
+    let (lifecycle_status, lifecycle_json) = json_request(
+        app.clone(),
+        "POST",
+        "/v1/plan/lifecycle",
+        fixture_json("docs/fixtures/serverless-lifecycle.json"),
+    )
+    .await;
+    assert_eq!(lifecycle_status, StatusCode::OK);
+    assert_eq!(lifecycle_json["status"], "warning");
+    assert_eq!(lifecycle_json["lifecycle_peak_connections"], 440);
+    assert_eq!(
+        lifecycle_json["cold_start_prefill_connections_per_minute"],
+        60
+    );
+
     let (ownership_status, ownership_json) = json_request(
         app.clone(),
         "POST",

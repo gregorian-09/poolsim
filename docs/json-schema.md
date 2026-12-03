@@ -17,6 +17,7 @@ Available schemas:
 - [`schemas/pooler-evidence.schema.json`](schemas/pooler-evidence.schema.json): normalized pooler evidence snapshot for `poolsim import pooler-evidence`.
 - [`schemas/session-state-compatibility.schema.json`](schemas/session-state-compatibility.schema.json): client-aware session-state compatibility request for `poolsim check session-state` and `POST /v1/check/session-state`.
 - [`schemas/serverless-concurrency.schema.json`](schemas/serverless-concurrency.schema.json): serverless concurrency-planning request for `poolsim plan serverless` and `POST /v1/plan/serverless`.
+- [`schemas/serverless-lifecycle.schema.json`](schemas/serverless-lifecycle.schema.json): lifecycle-aware serverless capacity request for `poolsim plan lifecycle` and `POST /v1/plan/lifecycle`.
 - [`schemas/connection-ownership.schema.json`](schemas/connection-ownership.schema.json): connection ownership graph request for `poolsim graph ownership` and `POST /v1/graph/ownership`.
 - [`schemas/leak-diagnosis.schema.json`](schemas/leak-diagnosis.schema.json): ordered pool telemetry for `poolsim diagnose leak` and `POST /v1/diagnose/leak`.
 

@@ -363,6 +363,7 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_cli::args::PgbouncerPoolsImportArgs`
 - `poolsim_cli::args::PlanArgs`
 - `poolsim_cli::args::PlanCommands`
+- `poolsim_cli::args::ServerlessLifecyclePlanArgs`
 - `poolsim_cli::args::PoolerCheckArgs`
 - `poolsim_cli::args::PoolerEvidenceImportArgs`
 - `poolsim_cli::args::PrometheusImportArgs`
@@ -592,8 +593,18 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_core::serverless::ServerlessConcurrencyInput::with_warm_reuse_ratio`
 - `poolsim_core::serverless::ServerlessConcurrencyReport`
 - `poolsim_core::serverless::ServerlessConcurrencyStatus`
+- `poolsim_core::serverless::ServerlessLifecycleInput`
+- `poolsim_core::serverless::ServerlessLifecycleInput::new`
+- `poolsim_core::serverless::ServerlessLifecycleInput::with_active_environments`
+- `poolsim_core::serverless::ServerlessLifecycleInput::with_pool_capacity`
+- `poolsim_core::serverless::ServerlessLifecycleInput::with_deployment_overlap_environments`
+- `poolsim_core::serverless::ServerlessLifecycleInput::with_suspended_environments_pending_cleanup`
+- `poolsim_core::serverless::ServerlessLifecycleInput::with_cold_start_environments_per_minute`
+- `poolsim_core::serverless::ServerlessLifecycleInput::with_database_backend_limit`
+- `poolsim_core::serverless::ServerlessLifecycleReport`
 - `poolsim_core::serverless::ServerlessPlatformKind`
 - `poolsim_core::serverless::plan_serverless_concurrency`
+- `poolsim_core::serverless::plan_serverless_lifecycle`
 - `poolsim_core::simulate`
 - `poolsim_core::sweep`
 - `poolsim_core::sweep_with_options`
@@ -662,6 +673,7 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_web::routes::otlp::handler`
 - `poolsim_web::routes::plan`
 - `poolsim_web::routes::plan::serverless_handler`
+- `poolsim_web::routes::plan::serverless_lifecycle_handler`
 - `poolsim_web::routes::sensitivity`
 - `poolsim_web::routes::sensitivity::SensitivityRequest`
 - `poolsim_web::routes::sensitivity::handler`
