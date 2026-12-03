@@ -10,6 +10,10 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 - Evidence-based pool leak and long-held connection diagnosis through `poolsim diagnose leak`, `POST /v1/diagnose/leak`, and `poolsim_core::leak_diagnosis::diagnose_pool_leaks`.
 - Stable leak-pressure findings, telemetry confidence, reset-aware timeout-counter handling, and JSON Schema/docs fixtures for leak diagnosis inputs.
+- Serverless lifecycle capacity through `poolsim plan lifecycle` and `POST /v1/plan/lifecycle`, including rollout overlap, suspended cleanup, and separately reported cold-start prefill rate.
+- Proxy capacity estimates through `poolsim plan proxy` and `POST /v1/plan/proxy`, including session-pinned backend demand and Erlang-C borrow-wait estimates for unpinned traffic.
+- Framework pool metric normalization through `poolsim import pool-metrics` and `POST /v1/telemetry/pool-metrics` for HikariCP, node-postgres, Prisma v6, SQLAlchemy, sqlx, and deadpool snapshots.
+- Dedicated guides, library API examples, fixtures, JSON Schemas, and executable CLI/REST coverage for the new capacity planners and telemetry adapters.
 
 ## [0.4.0] - 2026-09-15
 

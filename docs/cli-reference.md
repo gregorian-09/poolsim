@@ -551,7 +551,7 @@ poolsim --format json plan lifecycle \
 
 The JSON config fields are `platform`, `active_environments`, `pool_size_per_environment`, `prefill_connections_per_environment`, and optional overlap, cleanup, cold-start-rate, and backend-limit values. Prefill cannot exceed the configured pool size. A missing backend limit produces `needs-review`; an exceeded lifecycle peak returns status `critical` and exit code 2.
 
-See [`serverless-concurrency.md`](serverless-concurrency.md#lifecycle-envelope) for the formulas and assumptions.
+See the [serverless concurrency guide](serverless-concurrency.md) for the lifecycle formulas and assumptions.
 
 ## `plan proxy`
 

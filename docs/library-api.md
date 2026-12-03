@@ -49,7 +49,10 @@ use poolsim_core::types::{
 Module-oriented import:
 
 ```rust
-use poolsim_core::{distribution, erlang, error, monte_carlo, optimizer, otlp, ownership, pooler, sensitivity, serverless, telemetry};
+use poolsim_core::{
+    distribution, erlang, error, monte_carlo, optimizer, otlp, ownership, pool_metrics,
+    pooler, proxy_capacity, sensitivity, serverless, telemetry,
+};
 ```
 
 Telemetry import:
@@ -141,6 +144,80 @@ let report = plan_serverless_concurrency(&input)?;
 assert_eq!(report.direct_database_backend_upper_bound, None);
 # Ok::<(), poolsim_core::error::PoolsimError>(())
 ```
+
+## Serverless Lifecycle API
+
+Use `poolsim_core::serverless::plan_serverless_lifecycle` to estimate active
+capacity plus deployment and delayed-cleanup overlap. Cold-start prefill is
+reported as connections created per minute, separately from concurrent
+capacity.
+
+```rust
+use poolsim_core::serverless::{
+    plan_serverless_lifecycle, ServerlessLifecycleInput, ServerlessPlatformKind,
+};
+
+let input = ServerlessLifecycleInput::new(ServerlessPlatformKind::AwsLambda)
+    .with_active_environments(80)
+    .with_pool_capacity(4, 2)
+    .with_deployment_overlap_environments(20)
+    .with_suspended_environments_pending_cleanup(10)
+    .with_cold_start_environments_per_minute(30)
+    .with_database_backend_limit(500);
+let report = plan_serverless_lifecycle(&input)?;
+assert_eq!(report.lifecycle_peak_connections, 440);
+assert_eq!(report.cold_start_prefill_connections_per_minute, 60);
+# Ok::<(), poolsim_core::error::PoolsimError>(())
+```
+
+## Proxy Capacity API
+
+`poolsim_core::proxy_capacity::plan_proxy_capacity` estimates pinned backend
+occupancy, unpinned transaction demand, pool utilization, and Erlang-C borrow
+wait. Deserialize `ProxyCapacityInput` from JSON, or pass it from a CLI/web
+adapter:
+
+```rust
+use poolsim_core::proxy_capacity::{plan_proxy_capacity, ProxyCapacityInput};
+
+let input: ProxyCapacityInput = serde_json::from_str(
+    r#"{"active_client_sessions":100,"session_pinning_ratio":0.2,
+    "backend_pool_size":40,"unpinned_transactions_per_second":120.0,
+    "mean_transaction_duration_ms":100.0,"client_connection_limit":120,
+    "database_backend_limit":40}"#,
+)?;
+let report = plan_proxy_capacity(&input)?;
+assert_eq!(report.pinned_backend_connections, 20);
+assert_eq!(report.shareable_backend_connections, 20);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+## Framework Pool Metrics API
+
+Use `poolsim_core::pool_metrics::normalize_pool_metrics` to normalize HikariCP,
+node-postgres, Prisma v6, SQLAlchemy QueuePool, sqlx, or deadpool snapshots.
+The source adapter keeps missing wait or maximum gauges as `None` and lowers
+confidence rather than inferring values.
+
+```rust
+use poolsim_core::pool_metrics::{
+    normalize_pool_metrics, PoolMetricsInput, PoolMetricsSource,
+};
+use serde_json::json;
+
+let input = PoolMetricsInput::new(
+    PoolMetricsSource::NodePostgres,
+    json!({"totalCount": 5, "idleCount": 2, "waitingCount": 1, "options": {"max": 10}}),
+);
+let snapshot = normalize_pool_metrics(&input)?;
+assert_eq!(snapshot.active_connections, 3);
+assert_eq!(snapshot.waiting_requests, Some(1));
+# Ok::<(), poolsim_core::error::PoolsimError>(())
+```
+
+Prisma's adapter is specifically for the v6 preview metrics shape. See
+[`telemetry-adapters.md`](telemetry-adapters.md) for source contracts and
+limitations.
 
 ## Connection Ownership API
 
