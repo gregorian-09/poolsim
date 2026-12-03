@@ -11,6 +11,7 @@ This folder contains user-facing documentation for the current Poolsim capabilit
 - [`endpoint-poolers.md`](endpoint-poolers.md): Endpoint classification and external-pooler compatibility checks for direct, pooled, proxied, transaction-mode, and edge-managed database endpoints.
 - [`session-state-compatibility.md`](session-state-compatibility.md): Client-aware prepared-statement and session-state compatibility guidance for external poolers.
 - [`pooler-evidence-import.md`](pooler-evidence-import.md): Normalized pooler client/backend evidence import for PgBouncer, Supavisor, RDS Proxy, and similar poolers.
+- [`telemetry-adapters.md`](telemetry-adapters.md): Framework-specific pool gauge snapshots normalized to one schema.
 - [`pgbouncer-show-pools-import.md`](pgbouncer-show-pools-import.md): Direct PgBouncer `SHOW POOLS` CSV/aligned-output import into normalized pooler evidence.
 - [`downstream-pooler-diagnosis.md`](downstream-pooler-diagnosis.md): Compare application-pool pressure with downstream pooler capacity and identify the layer that is constraining requests.
 - [`pgbouncer-time-series.md`](pgbouncer-time-series.md): Compare timestamped PgBouncer `SHOW STATS` counters and queue gauges with reset-safe rates and queue-growth status.

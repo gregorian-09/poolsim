@@ -20,6 +20,7 @@ Checked-in request bodies for the documented HTTP and WebSocket examples live un
 - `docs/fixtures/web-sensitivity.json`
 - `docs/fixtures/batch.json`
 - `docs/fixtures/telemetry.json`
+- `docs/fixtures/prisma-pool-metrics-v6.json`
 - `docs/fixtures/web-otlp-recommend.json`
 - `docs/fixtures/web-ws-request.json`
 - `docs/fixtures/endpoint-classification.json`
@@ -44,6 +45,7 @@ Available routes:
 - `POST /v1/sensitivity`
 - `POST /v1/batch`
 - `POST /v1/telemetry/recommend`
+- `POST /v1/telemetry/pool-metrics`
 - `POST /v1/otlp/recommend`
 - `POST /v1/classify/endpoint`
 - `POST /v1/check/pooler`
@@ -558,6 +560,21 @@ Response shape:
   }
 }
 ```
+
+### `POST /v1/telemetry/pool-metrics`
+
+Normalizes a native framework pool snapshot into connection gauges. The body
+contains `source`, `metrics`, and optional `max_connections_override` fields;
+use `docs/schemas/pool-metrics.schema.json` for the request contract.
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/v1/telemetry/pool-metrics \
+  -H 'content-type: application/json' \
+  --data '{"source":"prisma-metrics-v6","metrics":{"gauges":[{"key":"prisma_pool_connections_busy","value":4},{"key":"prisma_pool_connections_idle","value":8},{"key":"prisma_client_queries_wait","value":1}]},"max_connections_override":20}'
+```
+
+See [`telemetry-adapters.md`](telemetry-adapters.md) for all source field
+mappings and version limitations.
 
 ### `POST /v1/otlp/recommend`
 

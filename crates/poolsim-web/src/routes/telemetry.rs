@@ -3,6 +3,7 @@
 //! Route:
 //!
 //! - `POST /v1/telemetry/recommend`
+//! - `POST /v1/telemetry/pool-metrics`
 //!
 //! Request payload:
 //!
@@ -11,9 +12,12 @@
 //! Response payload:
 //!
 //! - [`poolsim_core::telemetry::TelemetryRecommendation`]
+//! - [`poolsim_core::pool_metrics::PoolMetricsInput`]
+//! - [`poolsim_core::pool_metrics::PoolMetricsSnapshot`]
 
 use axum::{extract::State, Json};
 use poolsim_core::{
+    pool_metrics::{normalize_pool_metrics, PoolMetricsInput, PoolMetricsSnapshot},
     telemetry::{recommend_from_telemetry, TelemetryRecommendation, TelemetrySnapshot},
     types::SimulationOptions,
 };
@@ -29,6 +33,13 @@ pub struct TelemetryRecommendationRequest {
     /// Optional simulation options for the recommendation run.
     #[serde(default)]
     pub options: SimulationOptions,
+}
+
+/// Handles `POST /v1/telemetry/pool-metrics`.
+pub async fn pool_metrics_handler(body: String) -> Result<Json<PoolMetricsSnapshot>, AppError> {
+    let req: PoolMetricsInput =
+        serde_json::from_str(&body).map_err(|e| AppError::InvalidJson(e.to_string()))?;
+    Ok(Json(normalize_pool_metrics(&req)?))
 }
 
 /// Handles `POST /v1/telemetry/recommend`.

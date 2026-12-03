@@ -19,6 +19,7 @@ Available schemas:
 - [`schemas/serverless-concurrency.schema.json`](schemas/serverless-concurrency.schema.json): serverless concurrency-planning request for `poolsim plan serverless` and `POST /v1/plan/serverless`.
 - [`schemas/serverless-lifecycle.schema.json`](schemas/serverless-lifecycle.schema.json): lifecycle-aware serverless capacity request for `poolsim plan lifecycle` and `POST /v1/plan/lifecycle`.
 - [`schemas/proxy-capacity.schema.json`](schemas/proxy-capacity.schema.json): session-pinning proxy capacity request for `poolsim plan proxy` and `POST /v1/plan/proxy`.
+- [`schemas/pool-metrics.schema.json`](schemas/pool-metrics.schema.json): framework telemetry adapter request for `POST /v1/telemetry/pool-metrics`.
 - [`schemas/connection-ownership.schema.json`](schemas/connection-ownership.schema.json): connection ownership graph request for `poolsim graph ownership` and `POST /v1/graph/ownership`.
 - [`schemas/leak-diagnosis.schema.json`](schemas/leak-diagnosis.schema.json): ordered pool telemetry for `poolsim diagnose leak` and `POST /v1/diagnose/leak`.
 

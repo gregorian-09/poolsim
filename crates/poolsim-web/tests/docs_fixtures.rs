@@ -280,6 +280,23 @@ async fn docs_rest_fixtures_round_trip() {
     assert_eq!(proxy_json["pinned_backend_connections"], 20);
     assert_eq!(proxy_json["shareable_backend_connections"], 20);
 
+    let (metrics_status, metrics_json) = json_request(
+        app.clone(),
+        "POST",
+        "/v1/telemetry/pool-metrics",
+        serde_json::json!({
+            "source": "prisma-metrics-v6",
+            "metrics": fixture_json("docs/fixtures/prisma-pool-metrics-v6.json"),
+            "max_connections_override": 20
+        }),
+    )
+    .await;
+    assert_eq!(metrics_status, StatusCode::OK);
+    assert_eq!(metrics_json["active_connections"], 4);
+    assert_eq!(metrics_json["idle_connections"], 8);
+    assert_eq!(metrics_json["waiting_requests"], 1);
+    assert_eq!(metrics_json["max_connections"], 20);
+
     let (ownership_status, ownership_json) = json_request(
         app.clone(),
         "POST",

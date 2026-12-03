@@ -234,6 +234,8 @@ It is intentionally not part of the user-facing `docs/` set. The coverage checke
 - `poolsim_cli::args::ImportArgs`: argument model for the `import` subcommand.
 - `poolsim_cli::args::ImportCommands`: nested import subcommand enum.
 - `poolsim_cli::args::ProxyCapacityPlanArgs`: argument model for `plan proxy`.
+- `poolsim_cli::args::CliPoolMetricsSource`: framework source choices for pool metrics import.
+- `poolsim_cli::args::PoolMetricsImportArgs`: argument model for `import pool-metrics`.
 - `poolsim_cli::args::GateArgs`: argument model for the `gate` subcommand.
 - `poolsim_cli::args::GateSourceCommands`: nested gate source enum for telemetry, Prometheus, and OTLP inputs.
 - `poolsim_cli::args::GuardArgs`: argument model for the `guard` subcommand.
@@ -611,6 +613,13 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_core::proxy_capacity::ProxyCapacityReport`
 - `poolsim_core::proxy_capacity::ProxyCapacityStatus`
 - `poolsim_core::proxy_capacity::plan_proxy_capacity`
+- `poolsim_core::pool_metrics`
+- `poolsim_core::pool_metrics::PoolMetricsSource`
+- `poolsim_core::pool_metrics::PoolMetricsInput`
+- `poolsim_core::pool_metrics::PoolMetricsInput::new`
+- `poolsim_core::pool_metrics::PoolMetricsInput::with_max_connections_override`
+- `poolsim_core::pool_metrics::PoolMetricsSnapshot`
+- `poolsim_core::pool_metrics::normalize_pool_metrics`
 - `poolsim_core::simulate`
 - `poolsim_core::sweep`
 - `poolsim_core::sweep_with_options`
@@ -681,6 +690,7 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_web::routes::plan::serverless_handler`
 - `poolsim_web::routes::plan::serverless_lifecycle_handler`
 - `poolsim_web::routes::plan::proxy_capacity_handler`
+- `poolsim_web::routes::telemetry::pool_metrics_handler`
 - `poolsim_web::routes::sensitivity`
 - `poolsim_web::routes::sensitivity::SensitivityRequest`
 - `poolsim_web::routes::sensitivity::handler`

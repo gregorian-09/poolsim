@@ -9,6 +9,7 @@
 //! - `/v1/sensitivity`
 //! - `/v1/batch`
 //! - `/v1/telemetry/recommend`
+//! - `/v1/telemetry/pool-metrics`
 //! - `/v1/otlp/recommend`
 //! - `/v1/live`
 //! - `/v1/classify/endpoint`

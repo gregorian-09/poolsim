@@ -23,6 +23,8 @@ pub mod optimizer;
 pub mod otlp;
 /// Connection ownership graph helpers.
 pub mod ownership;
+/// Framework-specific pool telemetry snapshot adapters.
+pub mod pool_metrics;
 /// Endpoint classification and external-pooler compatibility checks.
 pub mod pooler;
 /// Proxy backend capacity and session-pinning estimates.

@@ -1,0 +1,7 @@
+{
+  "gauges": [
+    { "key": "prisma_pool_connections_busy", "value": 4 },
+    { "key": "prisma_pool_connections_idle", "value": 8 },
+    { "key": "prisma_client_queries_wait", "value": 1 }
+  ]
+}

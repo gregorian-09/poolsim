@@ -926,6 +926,44 @@ pub enum ImportCommands {
     PoolerEvidence(PoolerEvidenceImportArgs),
     PgbouncerPools(PgbouncerPoolsImportArgs),
     PgbouncerTimeseries(PgbouncerTimeseriesImportArgs),
+    PoolMetrics(PoolMetricsImportArgs),
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliPoolMetricsSource {
+    HikariMicrometer,
+    NodePostgres,
+    PrismaMetricsV6,
+    SqlAlchemyQueuePool,
+    Sqlx,
+    Deadpool,
+}
+
+impl From<CliPoolMetricsSource> for poolsim_core::pool_metrics::PoolMetricsSource {
+    fn from(value: CliPoolMetricsSource) -> Self {
+        use poolsim_core::pool_metrics::PoolMetricsSource as Source;
+        match value {
+            CliPoolMetricsSource::HikariMicrometer => Source::HikariMicrometer,
+            CliPoolMetricsSource::NodePostgres => Source::NodePostgres,
+            CliPoolMetricsSource::PrismaMetricsV6 => Source::PrismaMetricsV6,
+            CliPoolMetricsSource::SqlAlchemyQueuePool => Source::SqlAlchemyQueuePool,
+            CliPoolMetricsSource::Sqlx => Source::Sqlx,
+            CliPoolMetricsSource::Deadpool => Source::Deadpool,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct PoolMetricsImportArgs {
+    /// Framework source shape used to interpret the JSON snapshot.
+    #[arg(long, value_enum)]
+    pub source: CliPoolMetricsSource,
+    /// JSON file containing the source snapshot.
+    #[arg(long)]
+    pub config: PathBuf,
+    /// Configured maximum when the source does not export it.
+    #[arg(long)]
+    pub max_connections: Option<u32>,
 }
 
 #[derive(Debug, Clone, Args)]
@@ -1613,7 +1651,8 @@ mod tests {
                 | ImportCommands::Otlp(_)
                 | ImportCommands::PoolerEvidence(_)
                 | ImportCommands::PgbouncerPools(_)
-                | ImportCommands::PgbouncerTimeseries(_) => {
+                | ImportCommands::PgbouncerTimeseries(_)
+                | ImportCommands::PoolMetrics(_) => {
                     panic!("expected telemetry import")
                 }
             },
@@ -1779,7 +1818,8 @@ mod tests {
                 | ImportCommands::Otlp(_)
                 | ImportCommands::PoolerEvidence(_)
                 | ImportCommands::PgbouncerPools(_)
-                | ImportCommands::PgbouncerTimeseries(_) => {
+                | ImportCommands::PgbouncerTimeseries(_)
+                | ImportCommands::PoolMetrics(_) => {
                     panic!("expected prometheus import")
                 }
             },

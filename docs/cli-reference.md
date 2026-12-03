@@ -37,6 +37,7 @@ Checked-in runnable fixture files live under `docs/fixtures/`:
 - `docs/fixtures/telemetry.json`
 - `docs/fixtures/prometheus-responses.json`
 - `docs/fixtures/otlp-metrics.json`
+- `docs/fixtures/prisma-pool-metrics-v6.json`
 - `docs/fixtures/gate-policy.toml`
 - `docs/fixtures/latencies.txt`
 - `docs/fixtures/endpoint-classification.json`
@@ -69,6 +70,7 @@ Available subcommands:
 - `check db-contention`
 - `diagnose leak`
 - `import telemetry`
+- `import pool-metrics`
 - `import pooler-evidence`
 - `import pgbouncer-pools`
 - `import prometheus`
@@ -560,6 +562,21 @@ poolsim --format json plan proxy --config docs/fixtures/proxy-capacity.json
 ```
 
 See [`proxy-capacity.md`](proxy-capacity.md) for assumptions, limits, and interpretation.
+
+## `import pool-metrics`
+
+Normalize a native pool snapshot into active, idle, waiting, and maximum connection gauges:
+
+```bash
+poolsim --format json import pool-metrics \
+  --source prisma-metrics-v6 \
+  --config docs/fixtures/prisma-pool-metrics-v6.json \
+  --max-connections 20
+```
+
+Supported sources are `hikari-micrometer`, `node-postgres`,
+`prisma-metrics-v6`, `sql-alchemy-queue-pool`, `sqlx`, and `deadpool`. See
+[`telemetry-adapters.md`](telemetry-adapters.md) for each source's fields and limitations.
 
 ## `graph ownership`
 

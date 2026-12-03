@@ -35,4 +35,5 @@ This directory contains checked-in sample inputs used by the documentation and v
 - `serverless-concurrency.json`: request body for `poolsim plan serverless` and `POST /v1/plan/serverless`
 - `serverless-lifecycle.json`: request body for `poolsim plan lifecycle` and `POST /v1/plan/lifecycle`
 - `proxy-capacity.json`: request body for `poolsim plan proxy` and `POST /v1/plan/proxy`
+- `prisma-pool-metrics-v6.json`: Prisma v6 metrics gauges for `poolsim import pool-metrics` and `POST /v1/telemetry/pool-metrics`
 - `connection-ownership.json`: request body for `poolsim graph ownership` and `POST /v1/graph/ownership`

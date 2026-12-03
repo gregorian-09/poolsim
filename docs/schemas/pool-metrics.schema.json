@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gregorian-09/poolsim/docs/schemas/pool-metrics.schema.json",
+  "title": "Poolsim framework pool metrics request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "metrics"],
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": ["hikari-micrometer", "node-postgres", "prisma-metrics-v6", "sql-alchemy-queue-pool", "sqlx", "deadpool"]
+    },
+    "metrics": { "type": "object" },
+    "max_connections_override": { "type": "integer", "minimum": 1, "maximum": 4294967295 }
+  }
+}

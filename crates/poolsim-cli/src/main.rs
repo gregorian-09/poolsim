@@ -34,16 +34,18 @@ use poolsim_core::{
         build_connection_ownership_graph, ConnectionOwnershipInput, ConnectionOwnershipReport,
         ConnectionOwnershipStatus,
     },
+    pool_metrics::{normalize_pool_metrics, PoolMetricsInput, PoolMetricsSnapshot},
     pooler::{
         analyze_session_state_compatibility, check_pooler_compatibility, classify_endpoint,
         diagnose_downstream_pooler, diff_pgbouncer_time_series, parse_pgbouncer_show_pools,
         summarize_pgbouncer_show_pools, summarize_pooler_evidence, ApplicationPoolEvidence,
         DownstreamPoolerDiagnosisInput, DownstreamPoolerDiagnosisReport,
         DownstreamPoolerDiagnosisStatus, EndpointClassificationInput, EndpointClassificationReport,
-        PgbouncerShowPoolsSnapshot, PgbouncerTimeSeriesDeltaReport, PgbouncerTimeSeriesSample,
-        PgbouncerTimeSeriesStatus, PoolerCompatibilityInput, PoolerCompatibilityReport,
-        PoolerConfigSnapshot, PoolerEvidenceReport, PoolerEvidenceSnapshot, PoolerEvidenceStatus,
-        SessionStateCompatibilityInput, SessionStateCompatibilityReport,
+        EvidenceConfidence, PgbouncerShowPoolsSnapshot, PgbouncerTimeSeriesDeltaReport,
+        PgbouncerTimeSeriesSample, PgbouncerTimeSeriesStatus, PoolerCompatibilityInput,
+        PoolerCompatibilityReport, PoolerConfigSnapshot, PoolerEvidenceReport,
+        PoolerEvidenceSnapshot, PoolerEvidenceStatus, SessionStateCompatibilityInput,
+        SessionStateCompatibilityReport,
     },
     proxy_capacity::{
         plan_proxy_capacity, ProxyCapacityInput, ProxyCapacityReport, ProxyCapacityStatus,
@@ -59,6 +61,7 @@ use poolsim_core::{
     telemetry_quality::{assess_telemetry_quality, TelemetryQualityReport, TelemetryQualityStatus},
     types::{EvaluationResult, RiskLevel, SaturationLevel, SensitivityRow, SimulationReport},
 };
+use serde_json::Value;
 
 fn main() -> ExitCode {
     match run() {
@@ -420,6 +423,28 @@ fn run_with_cli(cli: Cli) -> Result<ExitCode> {
                 let report = diff_pgbouncer_time_series(&previous, &current)?;
                 render_pgbouncer_time_series(&report, cli.format)?;
                 Ok(exit_code_for_pgbouncer_time_series(&report, cli.warn_exit))
+            }
+            args::ImportCommands::PoolMetrics(args) => {
+                let raw = fs::read_to_string(&args.config).with_context(|| {
+                    format!(
+                        "failed to read pool metrics config {}",
+                        args.config.display()
+                    )
+                })?;
+                let metrics: Value = serde_json::from_str(&raw).with_context(|| {
+                    format!("invalid pool metrics JSON {}", args.config.display())
+                })?;
+                let mut input = PoolMetricsInput::new(args.source.into(), metrics);
+                input.max_connections_override = args.max_connections;
+                let report = normalize_pool_metrics(&input)?;
+                render_pool_metrics(&report, cli.format)?;
+                Ok(
+                    if cli.warn_exit && report.confidence != EvidenceConfidence::High {
+                        ExitCode::from(3)
+                    } else {
+                        ExitCode::SUCCESS
+                    },
+                )
             }
         },
         Commands::Gate(args) => {
@@ -1263,6 +1288,32 @@ fn render_pgbouncer_time_series(
             Ok(())
         }
         OutputFormat::Html => render::html::print("Poolsim PgBouncer time-series report", report),
+    }
+}
+
+fn render_pool_metrics(report: &PoolMetricsSnapshot, format: OutputFormat) -> Result<()> {
+    match format {
+        OutputFormat::Table => {
+            println!("source: {:?}", report.source);
+            println!("active_connections: {}", report.active_connections);
+            println!("idle_connections: {}", report.idle_connections);
+            println!("waiting_requests: {:?}", report.waiting_requests);
+            println!("max_connections: {:?}", report.max_connections);
+            println!("confidence: {:?}", report.confidence);
+            Ok(())
+        }
+        OutputFormat::Json => render::json::print(report),
+        OutputFormat::Csv => {
+            println!("field,value");
+            println!("source,{:?}", report.source);
+            println!("active_connections,{}", report.active_connections);
+            println!("idle_connections,{}", report.idle_connections);
+            println!("waiting_requests,{:?}", report.waiting_requests);
+            println!("max_connections,{:?}", report.max_connections);
+            println!("confidence,{:?}", report.confidence);
+            Ok(())
+        }
+        OutputFormat::Html => render::html::print("Poolsim normalized pool metrics", report),
     }
 }
 

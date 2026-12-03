@@ -825,6 +825,7 @@ fn docs_json_schemas_are_valid_json_and_match_fixture_shapes() {
         "docs/schemas/serverless-concurrency.schema.json",
         "docs/schemas/serverless-lifecycle.schema.json",
         "docs/schemas/proxy-capacity.schema.json",
+        "docs/schemas/pool-metrics.schema.json",
         "docs/schemas/connection-ownership.schema.json",
     ];
 
@@ -1266,6 +1267,30 @@ fn docs_proxy_capacity_plan_example_works() {
             .expect("p99 wait should be a JSON number")
             >= 0.0
     );
+}
+
+#[test]
+fn docs_prisma_pool_metrics_adapter_example_works() {
+    let output = run_cli(&[
+        "--format",
+        "json",
+        "import",
+        "pool-metrics",
+        "--source",
+        "prisma-metrics-v6",
+        "--config",
+        &fixture("docs/fixtures/prisma-pool-metrics-v6.json"),
+        "--max-connections",
+        "20",
+    ]);
+    assert_success(&output, "Prisma pool metrics adapter docs example");
+    let snapshot: Value =
+        serde_json::from_str(&stdout_utf8(&output)).expect("pool metrics output should parse");
+    assert_eq!(snapshot["active_connections"], 4);
+    assert_eq!(snapshot["idle_connections"], 8);
+    assert_eq!(snapshot["waiting_requests"], 1);
+    assert_eq!(snapshot["max_connections"], 20);
+    assert_eq!(snapshot["confidence"], "high");
 }
 
 #[test]

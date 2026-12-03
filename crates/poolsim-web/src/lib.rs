@@ -33,6 +33,10 @@ pub fn build_app(state: AppState, rate_limit_state: RateLimitState, cors_origins
         .route("/v1/evaluate", post(routes::evaluate::handler))
         .route("/v1/batch", post(routes::batch::handler))
         .route("/v1/telemetry/recommend", post(routes::telemetry::handler))
+        .route(
+            "/v1/telemetry/pool-metrics",
+            post(routes::telemetry::pool_metrics_handler),
+        )
         .route("/v1/otlp/recommend", post(routes::otlp::handler))
         .route(
             "/v1/classify/endpoint",

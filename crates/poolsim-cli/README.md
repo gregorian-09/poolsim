@@ -23,6 +23,7 @@ The CLI can now work with several production-data paths:
 - `poolsim import telemetry`: reads checked-in or exported telemetry JSON/TOML and computes a current-vs-recommended pool diff.
 - `poolsim import prometheus`: reads captured Prometheus response files or live Prometheus-compatible query results.
 - `poolsim import otlp`: reads OpenTelemetry OTLP metric-export JSON and maps request-rate and latency metrics into a Poolsim workload.
+- `poolsim import pool-metrics`: normalizes native HikariCP, node-postgres, Prisma v6, SQLAlchemy, sqlx, and deadpool pool snapshots.
 
 These commands are useful when teams want recommendations based on observed traffic instead of hand-written estimates.
 

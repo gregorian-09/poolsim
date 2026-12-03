@@ -76,6 +76,8 @@ Given workload data, pool bounds, and simulation options, `poolsim` can:
 - plan serverless and edge connection footprint across concurrent execution environments
 - account for rolling-deploy overlap, suspended-environment cleanup, and cold-start pool prefill
 - estimate proxy backend demand and borrow wait under session pinning
+- normalize HikariCP, node-postgres, Prisma v6, SQLAlchemy, sqlx, and deadpool pool snapshots
+- normalize HikariCP, node-postgres, Prisma v6, SQLAlchemy, sqlx, and deadpool pool snapshots
 - map connection ownership across application pools, external pooler client/backend layers, and database backends
 - run CI capacity gates that fail deployments when telemetry violates pool policy
 - run deployment guard checks that return CI-ready safety fields and exit codes
