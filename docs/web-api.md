@@ -27,6 +27,7 @@ Checked-in request bodies for the documented HTTP and WebSocket examples live un
 - `docs/fixtures/session-state-compatibility.json`
 - `docs/fixtures/serverless-concurrency.json`
 - `docs/fixtures/connection-ownership.json`
+- `docs/fixtures/leak-diagnosis.json`
 
 ## Base Routes
 
@@ -47,6 +48,7 @@ Available routes:
 - `POST /v1/check/session-state`
 - `POST /v1/plan/serverless`
 - `POST /v1/graph/ownership`
+- `POST /v1/diagnose/leak`
 - `GET /v1/live` (WebSocket upgrade)
 
 All REST request bodies are JSON.
@@ -414,6 +416,28 @@ Response shape:
 - `bottleneck_layer`
 - `findings`
 - `confidence`
+
+### `POST /v1/diagnose/leak`
+
+Analyzes caller-supplied time-series pool telemetry for leak-like active
+connection growth and long-held checkouts. The endpoint does not connect to a
+database or inspect application code.
+
+Request model: `poolsim_core::leak_diagnosis::LeakDiagnosisInput`, handled by
+`poolsim_web::routes::diagnose::leak_handler`.
+
+```bash
+curl -s \
+  -X POST http://127.0.0.1:8080/v1/diagnose/leak \
+  -H 'content-type: application/json' \
+  --data @docs/fixtures/leak-diagnosis.json
+```
+
+The response is a `poolsim_core::leak_diagnosis::LeakDiagnosisReport` with a
+status, first-to-last connection deltas, counter-reset information, confidence,
+and stable diagnostic findings. See [`leak-diagnosis.md`](leak-diagnosis.md)
+for the full contract and [`schemas/leak-diagnosis.schema.json`](schemas/leak-diagnosis.schema.json)
+for input validation details.
 
 ### `POST /v1/telemetry/recommend`
 

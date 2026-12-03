@@ -16,6 +16,7 @@
 //! - `/v1/check/session-state`
 //! - `/v1/plan/serverless`
 //! - `/v1/graph/ownership`
+//! - `/v1/diagnose/leak`
 //!
 //! Request and response types live in the child modules, including:
 //!
@@ -32,6 +33,8 @@ pub mod batch;
 pub mod check;
 /// Endpoint-classification endpoints.
 pub mod classify;
+/// Leak and long-held connection diagnosis endpoint.
+pub mod diagnose;
 /// Fixed pool-size evaluation endpoint.
 pub mod evaluate;
 /// Connection graph endpoints.

@@ -18,6 +18,7 @@ Available schemas:
 - [`schemas/session-state-compatibility.schema.json`](schemas/session-state-compatibility.schema.json): client-aware session-state compatibility request for `poolsim check session-state` and `POST /v1/check/session-state`.
 - [`schemas/serverless-concurrency.schema.json`](schemas/serverless-concurrency.schema.json): serverless concurrency-planning request for `poolsim plan serverless` and `POST /v1/plan/serverless`.
 - [`schemas/connection-ownership.schema.json`](schemas/connection-ownership.schema.json): connection ownership graph request for `poolsim graph ownership` and `POST /v1/graph/ownership`.
+- [`schemas/leak-diagnosis.schema.json`](schemas/leak-diagnosis.schema.json): ordered pool telemetry for `poolsim diagnose leak` and `POST /v1/diagnose/leak`.
 
 The schemas are forward-compatible by design: they require the fields Poolsim needs today, but allow additional properties so future optional fields do not immediately break older editor setups.
 
@@ -106,6 +107,14 @@ Connection ownership example:
 npx ajv-cli validate \
   -s docs/schemas/connection-ownership.schema.json \
   -d docs/fixtures/connection-ownership.json
+```
+
+Leak diagnosis example:
+
+```bash
+npx ajv-cli validate \
+  -s docs/schemas/leak-diagnosis.schema.json \
+  -d docs/fixtures/leak-diagnosis.json
 ```
 
 Gate policy files are commonly TOML in this repository. Convert TOML to JSON before validating against `gate-policy.schema.json`, or keep a JSON policy copy for CI validation.

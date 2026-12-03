@@ -115,6 +115,7 @@ Operational commands:
 - `poolsim check telemetry-quality`: validate telemetry evidence and coordinated-omission risk before capacity planning.
 - `poolsim check pool-scale`: block unsafe pool increases using telemetry quality, replica count, and database connection headroom.
 - `poolsim check db-contention`: distinguish pool starvation from database lock, transaction, deadlock, latency, and resource contention.
+- `poolsim diagnose leak`: classify leak-like active-connection growth and long-held checkouts from a pool telemetry window.
 - `poolsim import pooler-evidence`: summarize observed pooler client/backend counters from a JSON snapshot.
 - `poolsim import pgbouncer-pools`: parse captured PgBouncer `SHOW POOLS` output into the same pooler evidence report.
 - `poolsim import pgbouncer-timeseries`: compare two JSON PgBouncer time-series samples with reset-safe counter rates and queue-growth status.

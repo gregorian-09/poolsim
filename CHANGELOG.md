@@ -6,6 +6,11 @@ The format is based on Keep a Changelog, and this project uses Semantic Versioni
 
 ## [Unreleased]
 
+### Added
+
+- Evidence-based pool leak and long-held connection diagnosis through `poolsim diagnose leak`, `POST /v1/diagnose/leak`, and `poolsim_core::leak_diagnosis::diagnose_pool_leaks`.
+- Stable leak-pressure findings, telemetry confidence, reset-aware timeout-counter handling, and JSON Schema/docs fixtures for leak diagnosis inputs.
+
 ## [0.4.0] - 2026-09-15
 
 ### Added

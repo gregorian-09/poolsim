@@ -12,6 +12,7 @@ It is intentionally not part of the user-facing `docs/` set. The coverage checke
 - `poolsim_core::distribution`: public distribution-fitting module; detailed usage in `docs/library-api.md`.
 - `poolsim_core::erlang`: public Erlang-C helper module; detailed usage in `docs/library-api.md`.
 - `poolsim_core::error`: public error module; detailed usage in `docs/library-api.md`.
+- `poolsim_core::leak_diagnosis`: evidence-based leak-like and long-held connection diagnosis.
 - `poolsim_core::monte_carlo`: public Monte Carlo module; detailed usage in `docs/library-api.md`.
 - `poolsim_core::optimizer`: public optimization module; detailed usage in `docs/library-api.md`.
 - `poolsim_core::otlp`: public OpenTelemetry metric payload module; detailed usage in `docs/library-api.md`.
@@ -220,7 +221,10 @@ It is intentionally not part of the user-facing `docs/` set. The coverage checke
 - `poolsim_cli::args::CliQueueModel`: CLI-facing queue-model enum.
 - `poolsim_cli::args::CliSaturationLevel`: CLI-facing saturation-level enum.
 - `poolsim_cli::args::Cli`: top-level clap parser type defined in the `args` module.
-- `poolsim_cli::args::Commands`: subcommand enum for `simulate`, `evaluate`, `sweep`, `batch`, `compare`, `budget`, `import`, `gate`, `guard`, `doctor`, `generate-config`, and `init`.
+- `poolsim_cli::args::Commands`: subcommand enum for all CLI commands, including `diagnose leak`.
+- `poolsim_cli::args::DiagnoseArgs`: argument model for the `diagnose` subcommand.
+- `poolsim_cli::args::DiagnoseCommands`: nested diagnosis subcommand enum.
+- `poolsim_cli::args::LeakDiagnosisArgs`: argument model for `diagnose leak`.
 - `poolsim_cli::args::SimulateArgs`: argument model for the `simulate` subcommand.
 - `poolsim_cli::args::CommonArgs`: shared argument model for simulation-style commands.
 - `poolsim_cli::args::EvaluateArgs`: argument model for the `evaluate` subcommand.
@@ -339,6 +343,8 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_cli::args::ConnectionOwnershipArgs`
 - `poolsim_cli::args::DoctorArgs`
 - `poolsim_cli::args::DoctorSourceCommands`
+- `poolsim_cli::args::DiagnoseArgs`
+- `poolsim_cli::args::DiagnoseCommands`
 - `poolsim_cli::args::EndpointClassifyArgs`
 - `poolsim_cli::args::EvaluateArgs`
 - `poolsim_cli::args::GateArgs`
@@ -351,6 +357,7 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_cli::args::ImportArgs`
 - `poolsim_cli::args::ImportCommands`
 - `poolsim_cli::args::InitArgs`
+- `poolsim_cli::args::LeakDiagnosisArgs`
 - `poolsim_cli::args::OtlpImportArgs`
 - `poolsim_cli::args::OutputFormat`
 - `poolsim_cli::args::PgbouncerPoolsImportArgs`
@@ -488,6 +495,25 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_core::ownership::ConnectionOwnershipStatus`
 - `poolsim_core::ownership::ConnectionRelationshipKind`
 - `poolsim_core::ownership::build_connection_ownership_graph`
+- `poolsim_core::leak_diagnosis`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisStatus`
+- `poolsim_core::leak_diagnosis::LeakTelemetrySample`
+- `poolsim_core::leak_diagnosis::LeakTelemetrySample::new`
+- `poolsim_core::leak_diagnosis::LeakTelemetrySample::with_waiting_requests`
+- `poolsim_core::leak_diagnosis::LeakTelemetrySample::with_timeout_count`
+- `poolsim_core::leak_diagnosis::LeakTelemetrySample::with_request_rate_per_second`
+- `poolsim_core::leak_diagnosis::LeakTelemetrySample::with_connection_usage_p95_ms`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisPolicy`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisPolicy::with_request_rate_tolerance_percent`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisPolicy::with_minimum_active_growth`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisPolicy::with_long_held_threshold_ms`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisInput`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisInput::new`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisInput::with_max_pool_size`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisInput::with_policy`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisFinding`
+- `poolsim_core::leak_diagnosis::LeakDiagnosisReport`
+- `poolsim_core::leak_diagnosis::diagnose_pool_leaks`
 - `poolsim_core::pooler`
 - `poolsim_core::pooler::ClientCompatibilityGuidance`
 - `poolsim_core::pooler::ClientLibraryKind`
@@ -616,6 +642,8 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_web::routes::check::session_state_handler`
 - `poolsim_web::routes::classify`
 - `poolsim_web::routes::classify::endpoint_handler`
+- `poolsim_web::routes::diagnose`
+- `poolsim_web::routes::diagnose::leak_handler`
 - `poolsim_web::routes::evaluate`
 - `poolsim_web::routes::evaluate::EvaluateRequest`
 - `poolsim_web::routes::evaluate::handler`

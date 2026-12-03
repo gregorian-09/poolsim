@@ -181,6 +181,18 @@ async fn docs_rest_fixtures_round_trip() {
     assert_eq!(telemetry_json["service_name"], "checkout-api");
     assert!(telemetry_json["diff"]["recommended_pool_size"].is_number());
 
+    let (leak_status, leak_json) = json_request(
+        app.clone(),
+        "POST",
+        "/v1/diagnose/leak",
+        fixture_json("docs/fixtures/leak-diagnosis.json"),
+    )
+    .await;
+    assert_eq!(leak_status, StatusCode::OK);
+    assert_eq!(leak_json["status"], "leak-and-long-held");
+    assert_eq!(leak_json["active_connections_delta"], 6);
+    assert_eq!(leak_json["timeout_count_delta"], 4);
+
     let (otlp_status, otlp_json) = json_request(
         app.clone(),
         "POST",

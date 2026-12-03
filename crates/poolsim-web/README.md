@@ -112,6 +112,7 @@ Available REST endpoints:
 - `POST /v1/check/session-state`
 - `POST /v1/plan/serverless`
 - `POST /v1/graph/ownership`
+- `POST /v1/diagnose/leak`
 
 Available WebSocket endpoint:
 

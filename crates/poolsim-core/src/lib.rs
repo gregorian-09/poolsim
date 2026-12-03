@@ -13,6 +13,8 @@ pub mod distribution;
 pub mod erlang;
 /// Error type and helpers.
 pub mod error;
+/// Evidence-based diagnosis of leak-like and long-held pool connections.
+pub mod leak_diagnosis;
 /// Monte Carlo queue simulation engine.
 pub mod monte_carlo;
 /// Pool-size optimization routines.

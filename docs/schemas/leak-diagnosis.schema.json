@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/gregorian-09/poolsim/docs/schemas/leak-diagnosis.schema.json",
+  "title": "Poolsim pool leak diagnosis input",
+  "description": "Time-ordered application pool telemetry used to identify leak-like growth or long-held connection checkouts.",
+  "type": "object",
+  "required": ["samples"],
+  "properties": {
+    "max_pool_size": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Configured pool ceiling. When supplied, active plus idle connections at each sample must not exceed it."
+    },
+    "policy": { "$ref": "#/$defs/policy" },
+    "samples": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 10000,
+      "items": { "$ref": "#/$defs/sample" }
+    }
+  },
+  "$defs": {
+    "policy": {
+      "type": "object",
+      "properties": {
+        "request_rate_tolerance_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 10,
+          "description": "Maximum range-to-mean request-rate variation considered stable."
+        },
+        "minimum_active_growth": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2,
+          "description": "Minimum first-to-last increase in active connections used for a leak-like finding."
+        },
+        "long_held_threshold_ms": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "Optional workload-specific p95 checkout duration threshold for long-held connection findings."
+        }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "required": ["timestamp_seconds", "active_connections", "idle_connections"],
+      "properties": {
+        "timestamp_seconds": { "type": "integer", "minimum": 0 },
+        "active_connections": { "type": "integer", "minimum": 0 },
+        "idle_connections": { "type": "integer", "minimum": 0 },
+        "waiting_requests": { "type": ["integer", "null"], "minimum": 0 },
+        "timeout_count": { "type": ["integer", "null"], "minimum": 0 },
+        "request_rate_per_second": { "type": ["number", "null"], "minimum": 0 },
+        "connection_usage_p95_ms": { "type": ["number", "null"], "minimum": 0 }
+      }
+    }
+  }
+}

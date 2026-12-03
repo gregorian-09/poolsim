@@ -65,6 +65,7 @@ Available subcommands:
 - `check telemetry-quality`
 - `check pool-scale`
 - `check db-contention`
+- `diagnose leak`
 - `import telemetry`
 - `import pooler-evidence`
 - `import pgbouncer-pools`
@@ -350,6 +351,33 @@ evidence category count, and remediation findings. See
 [`db-contention.md`](db-contention.md) for provider collection mappings,
 threshold policy, all public Rust symbols, stable finding codes, CI usage, and
 limitations.
+
+## `diagnose leak`
+
+### Purpose
+
+Analyzes an ordered pool telemetry window for active-connection growth under
+stable request rate, falling idle capacity, rising waiters/timeouts, and
+long-held checkouts. The diagnostic reports evidence and confidence; it does
+not prove a code leak or change pool settings.
+
+### Example
+
+```bash
+poolsim --format json diagnose leak \
+  --config docs/fixtures/leak-diagnosis.json
+```
+
+The input is a `poolsim_core::leak_diagnosis::LeakDiagnosisInput` JSON object.
+See [`leak-diagnosis.md`](leak-diagnosis.md) for signal requirements,
+diagnosis semantics, and limitations.
+
+### Exit Codes
+
+- `0`: healthy, or review findings without `--warn-exit`.
+- `2`: a high-risk leak-pressure or long-held connection finding was found.
+- `3`: evidence needs review, or only a medium-risk leak suspicion was found, and `--warn-exit` is enabled.
+- `1`: invalid input or file error.
 
 ## `import pooler-evidence`
 

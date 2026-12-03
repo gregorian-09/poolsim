@@ -27,6 +27,9 @@ use poolsim_core::{
         classify_database_contention, DatabaseContentionReport, DatabaseContentionStatus,
     },
     evaluate,
+    leak_diagnosis::{
+        diagnose_pool_leaks, LeakDiagnosisInput, LeakDiagnosisReport, LeakDiagnosisStatus,
+    },
     ownership::{
         build_connection_ownership_graph, ConnectionOwnershipInput, ConnectionOwnershipReport,
         ConnectionOwnershipStatus,
@@ -319,6 +322,14 @@ fn run_with_cli(cli: Cli) -> Result<ExitCode> {
                 let report = assess_telemetry_quality(&input)?;
                 render_telemetry_quality(&report, cli.format)?;
                 Ok(exit_code_for_telemetry_quality(&report, cli.warn_exit))
+            }
+        },
+        Commands::Diagnose(args) => match args.command {
+            args::DiagnoseCommands::Leak(args) => {
+                let input = load_leak_diagnosis_input(&args.config)?;
+                let report = diagnose_pool_leaks(&input)?;
+                render_leak_diagnosis(&report, cli.format)?;
+                Ok(exit_code_for_leak_diagnosis(&report, cli.warn_exit))
             }
         },
         Commands::Import(args) => match args.command {
@@ -896,6 +907,84 @@ fn render_telemetry_quality(report: &TelemetryQualityReport, format: OutputForma
     }
 }
 
+fn render_leak_diagnosis(report: &LeakDiagnosisReport, format: OutputFormat) -> Result<()> {
+    match format {
+        OutputFormat::Table => {
+            println!("status: {:?}", report.status);
+            println!("sample_count: {}", report.sample_count);
+            println!(
+                "active_connections_delta: {}",
+                report.active_connections_delta
+            );
+            println!("idle_connections_delta: {}", report.idle_connections_delta);
+            println!(
+                "waiting_requests_delta: {:?}",
+                report.waiting_requests_delta
+            );
+            println!("timeout_count_delta: {:?}", report.timeout_count_delta);
+            println!(
+                "timeout_counter_reset_detected: {}",
+                report.timeout_counter_reset_detected
+            );
+            println!(
+                "request_rate_variation_percent: {:?}",
+                report.request_rate_variation_percent
+            );
+            println!("request_rate_stable: {:?}", report.request_rate_stable);
+            println!(
+                "maximum_connection_usage_p95_ms: {:?}",
+                report.maximum_connection_usage_p95_ms
+            );
+            println!(
+                "long_held_connections_observed: {}",
+                report.long_held_connections_observed
+            );
+            println!("confidence: {:?}", report.confidence);
+            for finding in &report.findings {
+                println!(
+                    "finding: {} [{:?}] {} -> {}",
+                    finding.code, finding.risk, finding.message, finding.remediation
+                );
+            }
+            Ok(())
+        }
+        OutputFormat::Json => render::json::print(report),
+        OutputFormat::Csv => {
+            println!("field,value");
+            println!("status,{:?}", report.status);
+            println!("sample_count,{}", report.sample_count);
+            println!(
+                "active_connections_delta,{}",
+                report.active_connections_delta
+            );
+            println!("idle_connections_delta,{}", report.idle_connections_delta);
+            println!("waiting_requests_delta,{:?}", report.waiting_requests_delta);
+            println!("timeout_count_delta,{:?}", report.timeout_count_delta);
+            println!(
+                "timeout_counter_reset_detected,{}",
+                report.timeout_counter_reset_detected
+            );
+            println!(
+                "request_rate_variation_percent,{:?}",
+                report.request_rate_variation_percent
+            );
+            println!("request_rate_stable,{:?}", report.request_rate_stable);
+            println!(
+                "maximum_connection_usage_p95_ms,{:?}",
+                report.maximum_connection_usage_p95_ms
+            );
+            println!(
+                "long_held_connections_observed,{}",
+                report.long_held_connections_observed
+            );
+            println!("confidence,{:?}", report.confidence);
+            println!("finding_count,{}", report.findings.len());
+            Ok(())
+        }
+        OutputFormat::Html => render::html::print("Poolsim pool leak diagnosis", report),
+    }
+}
+
 fn render_downstream_pooler_diagnosis(
     report: &DownstreamPoolerDiagnosisReport,
     format: OutputFormat,
@@ -1338,6 +1427,23 @@ fn exit_code_for_telemetry_quality(report: &TelemetryQualityReport, warn_exit: b
     }
 }
 
+fn exit_code_for_leak_diagnosis(report: &LeakDiagnosisReport, warn_exit: bool) -> ExitCode {
+    if report
+        .findings
+        .iter()
+        .any(|finding| matches!(finding.risk, RiskLevel::High | RiskLevel::Critical))
+    {
+        ExitCode::from(2)
+    } else {
+        match report.status {
+            LeakDiagnosisStatus::NeedsReview | LeakDiagnosisStatus::LeakSuspected if warn_exit => {
+                ExitCode::from(3)
+            }
+            _ => ExitCode::from(0),
+        }
+    }
+}
+
 fn exit_code_for_pool_scale_gate(
     report: &poolsim_core::scale_gate::PoolScaleGateReport,
     warn_exit: bool,
@@ -1410,6 +1516,21 @@ fn load_telemetry_quality_input(
     serde_json::from_str(&text).with_context(|| {
         format!(
             "failed to parse telemetry quality config {}",
+            path.display()
+        )
+    })
+}
+
+fn load_leak_diagnosis_input(path: &std::path::Path) -> Result<LeakDiagnosisInput> {
+    let text = fs::read_to_string(path).with_context(|| {
+        format!(
+            "failed to read pool leak diagnosis config {}",
+            path.display()
+        )
+    })?;
+    serde_json::from_str(&text).with_context(|| {
+        format!(
+            "failed to parse pool leak diagnosis config {}",
             path.display()
         )
     })

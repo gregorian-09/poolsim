@@ -51,6 +51,7 @@ pub fn build_app(state: AppState, rate_limit_state: RateLimitState, cors_origins
             "/v1/graph/ownership",
             post(routes::graph::ownership_handler),
         )
+        .route("/v1/diagnose/leak", post(routes::diagnose::leak_handler))
         .route("/v1/live", get(routes::live::handler))
         .with_state(state)
         .layer(from_fn_with_state(

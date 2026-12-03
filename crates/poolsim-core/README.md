@@ -373,6 +373,7 @@ Use these modules for advanced workflows:
 - `poolsim_core::pooler`: endpoint classification, redaction, external-pooler compatibility checks, client-aware session-state analysis, and pooler evidence summaries.
 - `poolsim_core::serverless`: serverless and edge execution-environment connection-footprint planning.
 - `poolsim_core::ownership`: connection ownership graph across application pools, poolers, and database backends.
+- `poolsim_core::leak_diagnosis`: evidence-based diagnosis of leak-like pool telemetry trends and long-held checkouts.
 - `poolsim_core::distribution`: latency distribution fitting.
 - `poolsim_core::erlang`: Erlang-C queue formulas.
 - `poolsim_core::monte_carlo`: simulation primitives.

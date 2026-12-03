@@ -70,6 +70,7 @@ pub enum Commands {
     Graph(GraphArgs),
     Classify(ClassifyArgs),
     Check(CheckArgs),
+    Diagnose(DiagnoseArgs),
     Import(ImportArgs),
     Gate(GateArgs),
     Guard(GuardArgs),
@@ -289,6 +290,24 @@ pub enum CheckCommands {
     PoolScale(PoolScaleGateArgs),
     SessionState(SessionStateCheckArgs),
     TelemetryQuality(TelemetryQualityCheckArgs),
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct DiagnoseArgs {
+    #[command(subcommand)]
+    pub command: DiagnoseCommands,
+}
+
+#[derive(Debug, Clone, Subcommand)]
+pub enum DiagnoseCommands {
+    Leak(LeakDiagnosisArgs),
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct LeakDiagnosisArgs {
+    /// JSON file containing ordered pool telemetry samples for one service.
+    #[arg(long)]
+    pub config: PathBuf,
 }
 
 #[derive(Debug, Clone, Args)]
@@ -1160,6 +1179,28 @@ mod tests {
         match cli.command {
             Commands::Simulate(args) => assert!(args.common.explain),
             _ => panic!("expected simulate command"),
+        }
+    }
+
+    #[test]
+    fn parser_handles_leak_diagnosis_config() {
+        let cli = Cli::try_parse_from([
+            "poolsim",
+            "--format",
+            "json",
+            "diagnose",
+            "leak",
+            "--config",
+            "pool-window.json",
+        ])
+        .expect("leak diagnosis command should parse");
+
+        assert!(matches!(cli.format, OutputFormat::Json));
+        match cli.command {
+            Commands::Diagnose(DiagnoseArgs {
+                command: DiagnoseCommands::Leak(args),
+            }) => assert_eq!(args.config, PathBuf::from("pool-window.json")),
+            _ => panic!("expected leak diagnosis command"),
         }
     }
 
