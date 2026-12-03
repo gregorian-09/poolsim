@@ -51,6 +51,7 @@ pub fn build_app(state: AppState, rate_limit_state: RateLimitState, cors_origins
             "/v1/plan/lifecycle",
             post(routes::plan::serverless_lifecycle_handler),
         )
+        .route("/v1/plan/proxy", post(routes::plan::proxy_capacity_handler))
         .route(
             "/v1/graph/ownership",
             post(routes::graph::ownership_handler),

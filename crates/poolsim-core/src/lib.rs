@@ -25,6 +25,8 @@ pub mod otlp;
 pub mod ownership;
 /// Endpoint classification and external-pooler compatibility checks.
 pub mod pooler;
+/// Proxy backend capacity and session-pinning estimates.
+pub mod proxy_capacity;
 /// Safety checks for recommendations that would increase an application pool.
 pub mod scale_gate;
 /// Sensitivity analysis routines.

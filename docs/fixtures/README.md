@@ -34,4 +34,5 @@ This directory contains checked-in sample inputs used by the documentation and v
 - `session-state-compatibility.json`: request body for `poolsim check session-state` and `POST /v1/check/session-state`
 - `serverless-concurrency.json`: request body for `poolsim plan serverless` and `POST /v1/plan/serverless`
 - `serverless-lifecycle.json`: request body for `poolsim plan lifecycle` and `POST /v1/plan/lifecycle`
+- `proxy-capacity.json`: request body for `poolsim plan proxy` and `POST /v1/plan/proxy`
 - `connection-ownership.json`: request body for `poolsim graph ownership` and `POST /v1/graph/ownership`

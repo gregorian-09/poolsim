@@ -181,11 +181,19 @@ pub struct PlanArgs {
 pub enum PlanCommands {
     Serverless(ServerlessPlanArgs),
     Lifecycle(ServerlessLifecyclePlanArgs),
+    Proxy(ProxyCapacityPlanArgs),
 }
 
 #[derive(Debug, Clone, Args)]
 pub struct ServerlessLifecyclePlanArgs {
     /// JSON file containing serverless lifecycle capacity assumptions.
+    #[arg(long)]
+    pub config: PathBuf,
+}
+
+#[derive(Debug, Clone, Args)]
+pub struct ProxyCapacityPlanArgs {
+    /// JSON file containing proxy capacity assumptions.
     #[arg(long)]
     pub config: PathBuf,
 }

@@ -268,6 +268,18 @@ async fn docs_rest_fixtures_round_trip() {
         60
     );
 
+    let (proxy_status, proxy_json) = json_request(
+        app.clone(),
+        "POST",
+        "/v1/plan/proxy",
+        fixture_json("docs/fixtures/proxy-capacity.json"),
+    )
+    .await;
+    assert_eq!(proxy_status, StatusCode::OK);
+    assert_eq!(proxy_json["status"], "warning");
+    assert_eq!(proxy_json["pinned_backend_connections"], 20);
+    assert_eq!(proxy_json["shareable_backend_connections"], 20);
+
     let (ownership_status, ownership_json) = json_request(
         app.clone(),
         "POST",

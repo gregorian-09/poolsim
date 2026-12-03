@@ -45,6 +45,9 @@ use poolsim_core::{
         PoolerConfigSnapshot, PoolerEvidenceReport, PoolerEvidenceSnapshot, PoolerEvidenceStatus,
         SessionStateCompatibilityInput, SessionStateCompatibilityReport,
     },
+    proxy_capacity::{
+        plan_proxy_capacity, ProxyCapacityInput, ProxyCapacityReport, ProxyCapacityStatus,
+    },
     scale_gate::{check_pool_scale_gate, PoolScaleGateInput, PoolScaleGateStatus},
     serverless::{
         plan_serverless_concurrency, plan_serverless_lifecycle, ServerlessConcurrencyInput,
@@ -218,6 +221,23 @@ fn run_with_cli(cli: Cli) -> Result<ExitCode> {
                 let report = plan_serverless_lifecycle(&input)?;
                 render_serverless_lifecycle(&report, cli.format)?;
                 Ok(exit_code_for_serverless_status(
+                    report.status,
+                    cli.warn_exit,
+                ))
+            }
+            args::PlanCommands::Proxy(args) => {
+                let raw = fs::read_to_string(&args.config).with_context(|| {
+                    format!(
+                        "failed to read proxy capacity config {}",
+                        args.config.display()
+                    )
+                })?;
+                let input: ProxyCapacityInput = serde_json::from_str(&raw).with_context(|| {
+                    format!("invalid proxy capacity config {}", args.config.display())
+                })?;
+                let report = plan_proxy_capacity(&input)?;
+                render_proxy_capacity(&report, cli.format)?;
+                Ok(exit_code_for_proxy_capacity_status(
                     report.status,
                     cli.warn_exit,
                 ))
@@ -698,6 +718,64 @@ fn render_serverless_lifecycle(
             Ok(())
         }
         OutputFormat::Html => render::html::print("Poolsim serverless lifecycle report", report),
+    }
+}
+
+fn render_proxy_capacity(report: &ProxyCapacityReport, format: OutputFormat) -> Result<()> {
+    match format {
+        OutputFormat::Table => {
+            println!("status: {:?}", report.status);
+            println!(
+                "pinned_backend_connections: {}",
+                report.pinned_backend_connections
+            );
+            println!(
+                "shareable_backend_connections: {}",
+                report.shareable_backend_connections
+            );
+            println!(
+                "unpinned_backend_demand: {:.3}",
+                report.unpinned_backend_demand
+            );
+            println!("total_backend_demand: {:.3}", report.total_backend_demand);
+            println!(
+                "backend_pool_utilization: {:.3}",
+                report.backend_pool_utilization
+            );
+            println!("mean_borrow_wait_ms: {:?}", report.mean_borrow_wait_ms);
+            println!("p99_borrow_wait_ms: {:?}", report.p99_borrow_wait_ms);
+            for finding in &report.findings {
+                println!("finding: {finding}");
+            }
+            Ok(())
+        }
+        OutputFormat::Json => render::json::print(report),
+        OutputFormat::Csv => {
+            println!("field,value");
+            println!("status,{:?}", report.status);
+            println!(
+                "pinned_backend_connections,{}",
+                report.pinned_backend_connections
+            );
+            println!(
+                "shareable_backend_connections,{}",
+                report.shareable_backend_connections
+            );
+            println!(
+                "unpinned_backend_demand,{:.3}",
+                report.unpinned_backend_demand
+            );
+            println!("total_backend_demand,{:.3}", report.total_backend_demand);
+            println!(
+                "backend_pool_utilization,{:.3}",
+                report.backend_pool_utilization
+            );
+            println!("mean_borrow_wait_ms,{:?}", report.mean_borrow_wait_ms);
+            println!("p99_borrow_wait_ms,{:?}", report.p99_borrow_wait_ms);
+            println!("finding_count,{}", report.findings.len());
+            Ok(())
+        }
+        OutputFormat::Html => render::html::print("Poolsim proxy capacity report", report),
     }
 }
 
@@ -1429,6 +1507,16 @@ fn exit_code_for_serverless_status(
         ServerlessConcurrencyStatus::Warning | ServerlessConcurrencyStatus::NeedsReview
             if warn_exit =>
         {
+            ExitCode::from(3)
+        }
+        _ => ExitCode::from(0),
+    }
+}
+
+fn exit_code_for_proxy_capacity_status(status: ProxyCapacityStatus, warn_exit: bool) -> ExitCode {
+    match status {
+        ProxyCapacityStatus::Critical => ExitCode::from(2),
+        ProxyCapacityStatus::Warning | ProxyCapacityStatus::NeedsReview if warn_exit => {
             ExitCode::from(3)
         }
         _ => ExitCode::from(0),

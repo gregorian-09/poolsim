@@ -59,6 +59,7 @@ Available subcommands:
 - `budget`
 - `plan serverless`
 - `plan lifecycle`
+- `plan proxy`
 - `graph ownership`
 - `classify endpoint`
 - `check pooler`
@@ -549,6 +550,16 @@ poolsim --format json plan lifecycle \
 The JSON config fields are `platform`, `active_environments`, `pool_size_per_environment`, `prefill_connections_per_environment`, and optional overlap, cleanup, cold-start-rate, and backend-limit values. Prefill cannot exceed the configured pool size. A missing backend limit produces `needs-review`; an exceeded lifecycle peak returns status `critical` and exit code 2.
 
 See [`serverless-concurrency.md`](serverless-concurrency.md#lifecycle-envelope) for the formulas and assumptions.
+
+## `plan proxy`
+
+Estimates pinned backend occupancy and borrow wait for unpinned transaction traffic:
+
+```bash
+poolsim --format json plan proxy --config docs/fixtures/proxy-capacity.json
+```
+
+See [`proxy-capacity.md`](proxy-capacity.md) for assumptions, limits, and interpretation.
 
 ## `graph ownership`
 

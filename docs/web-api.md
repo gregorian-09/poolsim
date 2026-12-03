@@ -27,6 +27,7 @@ Checked-in request bodies for the documented HTTP and WebSocket examples live un
 - `docs/fixtures/session-state-compatibility.json`
 - `docs/fixtures/serverless-concurrency.json`
 - `docs/fixtures/serverless-lifecycle.json`
+- `docs/fixtures/proxy-capacity.json`
 - `docs/fixtures/connection-ownership.json`
 - `docs/fixtures/leak-diagnosis.json`
 
@@ -49,6 +50,7 @@ Available routes:
 - `POST /v1/check/session-state`
 - `POST /v1/plan/serverless`
 - `POST /v1/plan/lifecycle`
+- `POST /v1/plan/proxy`
 - `POST /v1/graph/ownership`
 - `POST /v1/diagnose/leak`
 - `GET /v1/live` (WebSocket upgrade)
@@ -408,6 +410,21 @@ curl -s \
 The response includes `active_peak_connections`, `deployment_peak_connections`,
 `cleanup_overlap_peak_connections`, `lifecycle_peak_connections`,
 `cold_start_prefill_connections_per_minute`, `status`, and `findings`.
+
+### `POST /v1/plan/proxy`
+
+Estimates backend demand and transaction borrow wait under session pinning.
+
+```bash
+curl -s -X POST http://127.0.0.1:8080/v1/plan/proxy \
+  -H 'content-type: application/json' \
+  --data @docs/fixtures/proxy-capacity.json
+```
+
+The response includes `status`, `pinned_backend_connections`,
+`shareable_backend_connections`, `total_backend_demand`,
+`backend_pool_utilization`, and mean/p99 `*_borrow_wait_ms`. See
+[`proxy-capacity.md`](proxy-capacity.md) for model assumptions.
 
 ### `POST /v1/graph/ownership`
 

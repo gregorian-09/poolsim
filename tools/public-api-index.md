@@ -233,6 +233,7 @@ It is intentionally not part of the user-facing `docs/` set. The coverage checke
 - `poolsim_cli::args::BudgetArgs`: argument model for the `budget` subcommand.
 - `poolsim_cli::args::ImportArgs`: argument model for the `import` subcommand.
 - `poolsim_cli::args::ImportCommands`: nested import subcommand enum.
+- `poolsim_cli::args::ProxyCapacityPlanArgs`: argument model for `plan proxy`.
 - `poolsim_cli::args::GateArgs`: argument model for the `gate` subcommand.
 - `poolsim_cli::args::GateSourceCommands`: nested gate source enum for telemetry, Prometheus, and OTLP inputs.
 - `poolsim_cli::args::GuardArgs`: argument model for the `guard` subcommand.
@@ -605,6 +606,11 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_core::serverless::ServerlessPlatformKind`
 - `poolsim_core::serverless::plan_serverless_concurrency`
 - `poolsim_core::serverless::plan_serverless_lifecycle`
+- `poolsim_core::proxy_capacity`
+- `poolsim_core::proxy_capacity::ProxyCapacityInput`
+- `poolsim_core::proxy_capacity::ProxyCapacityReport`
+- `poolsim_core::proxy_capacity::ProxyCapacityStatus`
+- `poolsim_core::proxy_capacity::plan_proxy_capacity`
 - `poolsim_core::simulate`
 - `poolsim_core::sweep`
 - `poolsim_core::sweep_with_options`
@@ -674,6 +680,7 @@ This section is generated from the current public Rust symbol scan so documentat
 - `poolsim_web::routes::plan`
 - `poolsim_web::routes::plan::serverless_handler`
 - `poolsim_web::routes::plan::serverless_lifecycle_handler`
+- `poolsim_web::routes::plan::proxy_capacity_handler`
 - `poolsim_web::routes::sensitivity`
 - `poolsim_web::routes::sensitivity::SensitivityRequest`
 - `poolsim_web::routes::sensitivity::handler`

@@ -1,0 +1,9 @@
+{
+  "active_client_sessions": 100,
+  "session_pinning_ratio": 0.2,
+  "backend_pool_size": 40,
+  "unpinned_transactions_per_second": 120,
+  "mean_transaction_duration_ms": 100,
+  "client_connection_limit": 120,
+  "database_backend_limit": 40
+}
